@@ -346,7 +346,7 @@ B.render = function () {
   ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 4; ctx.stroke();
   ctx.beginPath(); ctx.ellipse(B.W / 2, B.H * 0.55, B.W * 0.12, B.H * 0.05, 0, 0, Math.PI * 2); ctx.stroke();
 
-  // 单位
+  // ユニット
   for (const side of ['me', 'foe']) {
     for (const u of B.units[side]) {
       const { x, y } = u.pos;

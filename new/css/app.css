@@ -1,5 +1,7 @@
 /* app.css — 完全新作プロトタイプのスタイル */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* hidden 属性を常に優先させる（display:flex 等の上書きを防ぐ） */
+[hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
 body {
   font-family: "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Yu Gothic", system-ui, sans-serif;

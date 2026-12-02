@@ -48,7 +48,7 @@ GH.decodeShapeHex = function (hex) {
   }
   return rings;
 };
-// 正規化: 中心0・最大寸法1 の顶点配列 {pts, r}
+// 正規化: 中心0・最大寸法1 の頂点配列 {pts, r}
 const shapeCache = {};
 GH.shapeNorm = function (name) {
   if (shapeCache[name]) return shapeCache[name];
