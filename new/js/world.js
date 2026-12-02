@@ -1,6 +1,6 @@
 // world.js — 地図の描画・移動・遭遇・昼夜・ミニマップ
 'use strict';
-const GH = window.GH;
+var GH = window.GH;
 
 GH.world = {
   cv: null, ctx: null, mini: null, mctx: null,

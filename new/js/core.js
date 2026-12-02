@@ -1,6 +1,6 @@
 // core.js — 共通処理・データ・セーブ・キャラ生成・称号エンジン
 'use strict';
-const GH = window.GH || {};
+var GH = window.GH || {};
 window.GH = GH;
 
 /* ---------- ユーティリティ ---------- */
@@ -165,7 +165,7 @@ GH.state = null;
 GH.save = function () {
   try { localStorage.setItem(GH.SAVE_KEY, JSON.stringify(GH.state)); } catch (e) { }
 };
-GH.hasSave = function () { return !!localStorage.getItem(GH.SAVE_KEY); };
+GH.hasSave = function () { try { return !!localStorage.getItem(GH.SAVE_KEY); } catch (e) { return false; } };
 GH.loadSave = function () {
   try {
     const raw = localStorage.getItem(GH.SAVE_KEY);

@@ -1,6 +1,6 @@
 // battle.js — 3対3の投擲バトル（リアルタイム自動戦闘＋必殺ボタン）
 'use strict';
-const GH = window.GH;
+var GH = window.GH;
 
 GH.battle = { active: false };
 const B = GH.battle;

@@ -2,7 +2,7 @@
 // 仕組み: チームと乱数シードをテーブル gh_online_battles に投稿する。
 // 相手が見つかったら同じシードで両者が同じ自動戦闘を計算し、結果を投稿して照合する。
 'use strict';
-const GH = window.GH;
+var GH = window.GH;
 
 GH.online = {
   URL: 'https://vqyiulwqdfqqpkkzunbe.supabase.co',

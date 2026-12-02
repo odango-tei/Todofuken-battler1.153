@@ -1,6 +1,6 @@
 // main.js — 起動・ゲームループ・HUDの配線
 'use strict';
-const GH = window.GH;
+var GH = window.GH;
 
 (async function boot() {
   const bar = GH.el('gh-boot-fill');

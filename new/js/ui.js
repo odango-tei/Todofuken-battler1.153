@@ -1,6 +1,6 @@
 // ui.js — メニュー・図鑑・編成・称号・移動・ガチャの各画面
 'use strict';
-const GH = window.GH;
+var GH = window.GH;
 GH.ui = {};
 const U = GH.ui;
 
@@ -535,10 +535,16 @@ U.openGacha = function () {
           }
           if (rar === 'SSR') anySSR = true;
           setTimeout(() => {
+            if (!box2.isConnected) return; // 画面を閉じたら更新しない
             box2.innerHTML += `<div class="gh-result ${rar.toLowerCase()} ${isNew ? 'new' : ''}">
               ${U.shapeSVG(name, 54, GH.rarColor[rar])}
               <b>${GH.esc(name)}</b><small>${rar}${isNew ? ' NEW' : '（かけら+' + U.FRAG_BACK[rar] + '）'}</small></div>`;
-            if (i === rars.length - 1) { GH.save(); GH.checkTitles(); U.refreshHUD(); m.querySelector('.gh-modal-head h2').textContent = `ガチャ — コイン ${GH.fmt(s.coins)} / かけら ${GH.fmt(s.frags)} / 券 ${GH.fmt(s.tickets)}`; }
+            if (i === rars.length - 1) {
+              GH.save(); GH.checkTitles(); U.refreshHUD();
+              const mm = box2.closest('.gh-modal');
+              const head = mm && mm.querySelector('.gh-modal-head h2');
+              if (head) head.textContent = `ガチャ — コイン ${GH.fmt(s.coins)} / かけら ${GH.fmt(s.frags)} / 券 ${GH.fmt(s.tickets)}`;
+            }
           }, i * 120);
         });
         if (anySSR) { document.body.classList.add('ssr-flash'); setTimeout(() => document.body.classList.remove('ssr-flash'), 900); }
