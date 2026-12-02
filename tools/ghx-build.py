@@ -15,14 +15,23 @@ def rd(p): return io.open(p, encoding='utf-8').read()
 def wr(p, s): io.open(p, 'w', encoding='utf-8').write(s)
 
 # --- 1. WS 10倍化 ---
+# 注意: Math.SQRT10 は JavaScript に存在しない（undefined → 3.5*undefined = NaN）。
+#       地图全体が NaN になり「海から始まる」バグの真因だった。必ず Math.sqrt(10) を使う。
 p5 = os.path.join(WORK, 'gas2-code-5')
 s = rd(p5)
-if 'const WS=3.5*Math.SQRT10;' in s:
+WS_OLD = 'const WS=3.5;'
+WS_BUG = 'const WS=3.5*Math.SQRT10;'    # 誤（NaN）: 過去ビルドが書き込んだ状態
+WS_NEW = 'const WS=3.5*Math.sqrt(10);'  # 正: 面積比10倍（線形√10）
+if WS_NEW in s:
     print('1. WS: 適用済み（スキップ）')
-elif s.count('const WS=3.5;') == 1:
-    s = s.replace('const WS=3.5;', 'const WS=3.5*Math.SQRT10;')
+elif WS_BUG in s:
+    s = s.replace(WS_BUG, WS_NEW)
     wr(p5, s)
-    print('1. WS: 3.5 → 3.5*Math.SQRT10（面積比10倍）')
+    print('1. WS: Math.SQRT10（NaNバグ）→ Math.sqrt(10) に修正')
+elif s.count(WS_OLD) == 1:
+    s = s.replace(WS_OLD, WS_NEW)
+    wr(p5, s)
+    print('1. WS: 3.5 → 3.5*Math.sqrt(10)（面積比10倍）')
 else:
     sys.exit('1. WS アンカーが見つかりません（既に変更済みか破損）')
 
