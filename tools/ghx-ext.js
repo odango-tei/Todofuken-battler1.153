@@ -41,17 +41,44 @@ const pop=n=>bits(n);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const natPos=()=>({x:WP.x,z:WP.z});
 
-// 旧セーブの位置（旧スケール）を新スケールへ移す（初回のみ・不可逆）
+// 陸上のスポーン地点を探す（救助用）
+function safeSpawn(){
+  const tx=(139.0965-139)*.78*30*WS,tz=-(35.8097-36)*30*WS;
+  try{if(whereP(tx,tz)>=0)return[tx,tz];}catch(e){}
+  for(let i=0;i<47;i++){
+    try{if(PC[i]&&whereP(PC[i][0],PC[i][1]+4)>=0)return[PC[i][0],PC[i][1]+4];}catch(e){}
+  }
+  return[tx,tz];
+}
+// 旧セーブ（旧スケールのワールド座標）の移設と、海上位置の救助
+// ・code-5 の初期化は「セーブ位置 → 新規なら東京のスポーン点 → 県庁」の順で
+//   WP を新スケールに配置済みなので、WP を無条件では弄らない
+// ・ワールドセーブ（S.ghPosition に .city なし）がある場合のみ √10 倍して移設する
+// ・読み込み後の位置が海（whereP<0）なら、毎回スポーン地点へ救助する
 try{
+  const p=S.ghPosition;
+  const citySave=!!(p&&p.city);
+  const worldSave=!!(p&&!p.city&&Number.isFinite(p.x)&&Number.isFinite(p.z));
   if(!D.flags.m10){
-    if(S.ghPosition&&!S.ghPosition.city&&Number.isFinite(S.ghPosition.x)&&Number.isFinite(S.ghPosition.z)){
-      S.ghPosition.x*=RT;S.ghPosition.z*=RT;
+    if(worldSave){
+      p.x*=RT;p.z*=RT;
+      WP.x=p.x;WP.z=p.z;
+      if(pl){pl.position.x=WP.x;pl.position.z=WP.z;}
     }
-    WP.x*=RT;WP.z*=RT;
-    if(pl){pl.position.x=WP.x;pl.position.z=WP.z;}
     D.flags.m10=1;save();
   }
-}catch(e){console.warn('ghx: 位置変換に失敗',e)}
+  if(!citySave&&!(window.ghShinkansen&&window.ghShinkansen.trip)){
+    let onLand=true;
+    try{onLand=whereP(WP.x,WP.z)>=0;}catch(e){}
+    if(!onLand){
+      const sp=safeSpawn();
+      WP.x=sp[0];WP.z=sp[1];curP=-9;GRACE=3;
+      if(pl){pl.position.x=WP.x;pl.position.z=WP.z;}
+      if(S.ghPosition&&!S.ghPosition.city){S.ghPosition.x=WP.x;S.ghPosition.z=WP.z;}
+      console.info('ghx: 位置が海だったため陸上のスポーン地点へ救助しました');
+    }
+  }
+}catch(e){console.warn('ghx: 位置変換・救助に失敗',e)}
 
 // 海とカメラを新スケールに合わせる（ sea・cam は code-5 のトップレベル定数）
 try{
