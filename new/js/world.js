@@ -189,7 +189,7 @@ W.initTouch = function () {
   }, { passive: false });
 };
 
-W.setZoom = function (s) { W.cam.scale = GH.clamp(s, 0.12, 6); };
+W.setZoom = function (s) { W.cam.scale = GH.clamp(s, 0.05, 80); };
 W.zoomBy = function (f) { W.setZoom(W.cam.scale * f); };
 
 W.sx = wx => (wx - W.cam.x) * W.cam.scale + W.W / 2;
@@ -246,7 +246,41 @@ W.update = function (dt) {
   if (W.joy.active) { dx += W.joy.dx; dy += -W.joy.dy; }
   const len = Math.hypot(dx, dy);
   if (len > 0.01) {
-    const speed = 260 / W.cam.scale * dt; // 画面上はほぼ一定の速さ
+    let mult = 1.0;
+    if (GH.geo) {
+      const exp = GH.geo.expresswayAt(s.px, s.py, 10);
+      if (exp) {
+        if (!s.hasCar) {
+          if (W._lastRoadWarn !== exp.name) {
+            W._lastRoadWarn = exp.name;
+            GH.toast(`${exp.name}（有料）の通行には「車」の所持が必要です`);
+          }
+        } else {
+          if (W._activeExp !== exp.name) {
+            if (s.coins >= exp.toll) {
+              s.coins -= exp.toll;
+              W._activeExp = exp.name;
+              GH.toast(`${exp.name}に進入（通行料 ${exp.toll}コイン）`);
+              if (GH.ui && GH.ui.refreshHUD) GH.ui.refreshHUD();
+            } else if (W._lastRoadWarn !== exp.name) {
+              W._lastRoadWarn = exp.name;
+              GH.toast(`${exp.name}の通行料（${exp.toll}コイン）が足りません`);
+            }
+          }
+          if (W._activeExp === exp.name) mult = 3.5;
+        }
+      } else {
+        W._activeExp = null;
+        W._lastRoadWarn = null;
+        if (GH.geo.nationalRoadAt(s.px, s.py, 12)) mult = 1.4;
+        else {
+          const elev = GH.geo.elevation(s.px, s.py);
+          if (elev > 1500) mult = 0.72;
+          else if (elev > 600) mult = 0.85;
+        }
+      }
+    }
+    const speed = (260 / W.cam.scale) * mult * dt; // 画面上はほぼ一定の速さ
     const nx = dx / len, ny = dy / len;
     s.px += nx * speed; s.py += ny * speed;
     W.walkAcc += speed;
@@ -352,6 +386,117 @@ W.render = function () {
     ctx.lineWidth = 1.2 / W.cam.scale;
     ctx.stroke(W.prefPaths[e.p]);
   }
+  // 実際の標高（山岳・等高線・陰影）
+  if (GH.geo) {
+    for (const p of GH.geo.PEAKS) {
+      const sx = W.sx(p[0]), sy = W.sy(p[1]);
+      const rad = p[3] * W.cam.scale;
+      if (sx + rad * 2.5 < 0 || sx - rad * 2.5 > W.W || sy + rad * 2.5 < 0 || sy - rad * 2.5 > W.H) continue;
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 2.2);
+      g.addColorStop(0, p[2] > 2800 ? 'rgba(245,248,252,0.55)' : 'rgba(135,105,75,0.42)');
+      g.addColorStop(0.45, 'rgba(145,120,85,0.28)');
+      g.addColorStop(1, 'rgba(145,120,85,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sx, sy, rad * 2.2, 0, Math.PI * 2); ctx.fill();
+      if (W.cam.scale >= 0.4) {
+        ctx.strokeStyle = 'rgba(110,90,65,0.25)';
+        ctx.lineWidth = 1;
+        for (const k of [0.5, 1.0, 1.5]) {
+          ctx.beginPath(); ctx.arc(sx, sy, rad * k, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    }
+
+    // 主要河川
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const r of GH.geo.rivers) {
+      ctx.beginPath();
+      r.pts.forEach(([x, y], i) => {
+        const sx = W.sx(x), sy = W.sy(y);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.strokeStyle = 'rgba(70, 155, 225, 0.78)';
+      ctx.lineWidth = Math.max(2, 4.5 * Math.min(3, W.cam.scale));
+      ctx.stroke();
+      if (W.cam.scale >= 0.8) {
+        const mid = r.pts[Math.floor(r.pts.length / 2)];
+        ctx.font = '600 10px system-ui';
+        ctx.fillStyle = 'rgba(30, 85, 145, 0.9)';
+        ctx.fillText(r.name, W.sx(mid[0]), W.sy(mid[1]) - 6);
+      }
+    }
+
+    // 国道などの主要道路
+    for (const rd of GH.geo.nationalRoads) {
+      ctx.beginPath();
+      rd.pts.forEach(([x, y], i) => {
+        const sx = W.sx(x), sy = W.sy(y);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      const w = Math.max(2.2, 4 * Math.min(3.5, W.cam.scale));
+      ctx.strokeStyle = 'rgba(160, 90, 25, 0.75)';
+      ctx.lineWidth = w + 2;
+      ctx.stroke();
+      ctx.strokeStyle = '#f2a649';
+      ctx.lineWidth = w;
+      ctx.stroke();
+      if (W.cam.scale >= 0.8) {
+        const mid = rd.pts[Math.floor(rd.pts.length / 2)];
+        ctx.font = '700 10px system-ui';
+        ctx.fillStyle = '#7a4208';
+        ctx.fillText(rd.name, W.sx(mid[0]), W.sy(mid[1]) - 8);
+      }
+    }
+
+    // 高速道路（立体高架表現：影・橋脚・側壁・路面・中央分離帯）
+    for (const ex of GH.geo.expressways) {
+      const off = Math.max(4, 7 * Math.min(2.5, W.cam.scale));
+      const w = Math.max(3.5, 6 * Math.min(3.5, W.cam.scale));
+      // 1. 地面へのドロップシャドウ（立体感）
+      ctx.beginPath();
+      ex.pts.forEach(([x, y], i) => {
+        const sx = W.sx(x) + off, sy = W.sy(y) + off;
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.strokeStyle = 'rgba(20, 28, 35, 0.35)';
+      ctx.lineWidth = w + 3;
+      ctx.stroke();
+      // 2. 橋脚（ピラー）
+      if (W.cam.scale >= 0.5) {
+        ctx.fillStyle = '#55606c';
+        for (const [x, y] of ex.pts) {
+          ctx.fillRect(W.sx(x) + off * 0.4 - 2, W.sy(y) + off * 0.4 - 2, 4, 4);
+        }
+      }
+      // 3. 高架橋の側壁
+      ctx.beginPath();
+      ex.pts.forEach(([x, y], i) => {
+        const sx = W.sx(x), sy = W.sy(y);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.strokeStyle = '#2d3742';
+      ctx.lineWidth = w + 3;
+      ctx.stroke();
+      // 4. アスファルト路面
+      ctx.strokeStyle = '#4f5d6b';
+      ctx.lineWidth = w;
+      ctx.stroke();
+      // 5. 中央分離帯・白破線
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = '#e8eef5';
+      ctx.lineWidth = Math.max(1, w * 0.18);
+      ctx.stroke();
+      ctx.restore();
+      if (W.cam.scale >= 0.7) {
+        const mid = ex.pts[Math.floor(ex.pts.length / 2)];
+        ctx.font = '700 10px system-ui';
+        ctx.fillStyle = '#1d3b28';
+        ctx.fillText(`🛣 ${ex.name} (有料${ex.toll})`, W.sx(mid[0]), W.sy(mid[1]) - 10);
+      }
+    }
+  }
+
   ctx.restore();
 
   // 市区町村キャラ
