@@ -230,6 +230,7 @@ W.ensureTowns = function (pref) {
       sprites.push({ x: px + Math.cos(ang) * rad, y: py + Math.sin(ang) * rad, id, name, rar: h % 10 === 0 ? 'R' : 'N' });
     }
     W.townSprites = sprites;
+    if (GH.ui && GH.ui.refreshHUD) GH.ui.refreshHUD();
     GH.toast(`${pref}の町丁 ${GH.fmt(sprites.length)}体を配置しました`);
   }).catch(() => { W.townPref = null; });
 };

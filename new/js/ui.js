@@ -40,6 +40,8 @@ U.refreshHUD = function () {
   set('hud-frags', GH.fmt(s.frags));
   set('hud-tickets', GH.fmt(s.tickets));
   set('hud-pref', GH.world._lastPref || '');
+  set('hud-city-count', GH.fmt((GH.DATA.cities || []).length));
+  set('hud-town-count', GH.fmt((GH.world.townSprites || []).length));
   const ph = GH.world.dayPhase();
   set('hud-time', ph.name);
   set('hud-title', s.equipped || '（称号なし）');
