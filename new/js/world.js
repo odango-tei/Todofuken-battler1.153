@@ -230,7 +230,6 @@ W.ensureTowns = function (pref) {
       sprites.push({ x: px + Math.cos(ang) * rad, y: py + Math.sin(ang) * rad, id, name, rar: h % 10 === 0 ? 'R' : 'N' });
     }
     W.townSprites = sprites;
-    if (GH.ui && GH.ui.refreshHUD) GH.ui.refreshHUD();
     GH.toast(`${pref}の町丁 ${GH.fmt(sprites.length)}体を配置しました`);
   }).catch(() => { W.townPref = null; });
 };
@@ -362,7 +361,7 @@ W.render = function () {
     if (sx < -60 || sx > W.W + 60 || sy < -60 || sy > W.H + 60) continue;
     const size = (RAR_SIZE[c.rar] || 12) * (0.6 + (c.sol || 0.8) * 0.5);
     const px = size * W.cam.scale;
-    if (px < 1.6) continue; // 遠景では描かない
+    if (px < 0.8) continue; // 極端な遠景では描かない
     const owned = !!GH.state.ownedC[c.n];
     const rings = c.lake ? null : GH.shapeNorm(c.n);
     ctx.save();
@@ -411,16 +410,16 @@ W.render = function () {
   }
 
   // 町丁スプライト
-  if (W.cam.scale >= 1.1 && W.townSprites.length) {
+  if (W.cam.scale >= 0.7 && W.townSprites.length) {
     const near = [];
     for (const t of W.townSprites) {
       const sx = W.sx(t.x), sy = W.sy(t.y);
       if (sx < -20 || sx > W.W + 20 || sy < -20 || sy > W.H + 20) continue;
       near.push([t, sx, sy, GH.dist(t.x, t.y, GH.state.px, GH.state.py)]);
-      if (near.length > 600) break;
+      if (near.length > 2000) break;
     }
     near.sort((a, b) => a[3] - b[3]);
-    for (const [t, sx, sy] of near.slice(0, W.dedicatedName ? 700 : 400)) {
+    for (const [t, sx, sy] of near.slice(0, W.dedicatedName ? 1500 : 1000)) {
       const r = Math.max(1.4, 2.2 * W.cam.scale * 0.8);
       ctx.beginPath();
       ctx.arc(sx, sy, r, 0, Math.PI * 2);
