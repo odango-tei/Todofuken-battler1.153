@@ -16,7 +16,7 @@ def wr(p, s): io.open(p, 'w', encoding='utf-8').write(s)
 
 # --- 1. WS 10倍化 ---
 # 注意: Math.SQRT10 は JavaScript に存在しない（undefined → 3.5*undefined = NaN）。
-#       地图全体が NaN になり「海から始まる」バグの真因だった。必ず Math.sqrt(10) を使う。
+#       地図全体が NaN になり「海から始まる」バグの真因だった。必ず Math.sqrt(10) を使う。
 p5 = os.path.join(WORK, 'gas2-code-5')
 s = rd(p5)
 WS_OLD = 'const WS=3.5;'
