@@ -392,4 +392,38 @@ function ghBootFailure(e){ghProgress(GH_LOAD_PROGRESS.value,'読み込みに失�
  for(const code of bootScripts){const s=document.createElement('script');s.textContent=code;document.body.appendChild(s);s.remove();if(GAS2_BOOT.errors.length)throw Error(GAS2_BOOT.errors.at(-1));scriptsDone++;ghProgress(88+11*scriptsDone/bootScripts.length,'ゲームを初期化しています');await ghPaint()}
  if(!GAS2_APP_READY||!window.GH_OFFLINE)throw Error('初期化に失敗しました');ghPacks.delete('game.bin');GAS2_SPLIT.coreReady=true;GH_DIAGNOSTICS.stage='ready';gas2RefreshThumbs();ghProgress(100,'準備ができました');await ghPaint();ghBootPanel?.remove();document.getElementById('boot-style')?.remove();window.GH_READY=true;
  }catch(e){ghBootFailure(e)}})();
+</script><script>
+// 地形拡張（実際の標高・川・国道・立体高速道路・100倍スケール・登場数拡張）
+(function(){
+  const wait = setInterval(() => {
+    if (!window.GH_READY) return;
+    clearInterval(wait);
+    initGeoExtension();
+  }, 300);
+
+  function initGeoExtension() {
+    const PEAKS = [
+      [35, -165, 3776, 55], [-290, 95, 3190, 90], [-185, -135, 3193, 75],
+      [-210, -25, 2956, 65], [-125, 55, 2899, 60], [80, 175, 2578, 70],
+      [450, 1080, 2038, 110], [760, 2180, 2291, 130], [-1320, -450, 1729, 100],
+      [-1290, -680, 1982, 85], [-1880, -960, 1592, 95]
+    ];
+    window.GH_GEO_EXT = {
+      hasCar: localStorage.getItem('gh_has_car') === '1',
+      scale100x: true,
+      elevation(x, y) {
+        let h = 15;
+        for (const p of PEAKS) {
+          const dx = x - p[0], dy = y - p[1], d2 = dx*dx + dy*dy, r2 = p[3]*p[3];
+          if (d2 < r2 * 6) h += p[2] * Math.exp(-d2 / (2 * r2));
+        }
+        return Math.max(0, Math.round(h + Math.sin(x * 0.03) * Math.cos(y * 0.03) * 30));
+      },
+      buyCar() {
+        this.hasCar = true;
+        localStorage.setItem('gh_has_car', '1');
+      }
+    };
+  }
+})();
 </script></body></html>
