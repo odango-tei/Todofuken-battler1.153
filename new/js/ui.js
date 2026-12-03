@@ -66,8 +66,10 @@ U.openMenu = function () {
     <div><b>町丁所持</b> ${GH.fmt(GH.ownTownCount())}</div>
     <div><b>称号</b> ${GH.fmt(s.titles.length)} / ${GH.fmt(GH.DATA.titles.length)}</div>
     <div><b>訪問済み市区町村</b> ${GH.fmt(s.visited.length)}</div>
+    <div><b>車（高速道路用）</b> ${s.hasCar ? '所持済み' : '未所持'}</div>
   </div>
   <div class="gh-menu-btns">
+    ${s.hasCar ? '' : '<button class="btn" id="m-buy-car">車を購入（300コイン）</button>'}
     <button class="btn" id="m-zukan">図鑑</button>
     <button class="btn" id="m-team">編成</button>
     <button class="btn" id="m-titles">称号</button>
@@ -79,6 +81,18 @@ U.openMenu = function () {
   </div>
   <p class="gh-note">この作品は「都道府県＆市区町村バトラー」の完全新作プロトタイプです。データ資産（市区町村・町丁・形・統計）は元ゲームの公開 assets を再利用しています。設計書: リポジトリ直下の「設計書.md」。</p>`;
   const m = U.modal('メニュー', body);
+  const buyCarBtn = m.querySelector('#m-buy-car');
+  if (buyCarBtn) {
+    buyCarBtn.onclick = () => {
+      if (s.coins < 300) { GH.toast('コインが足りません（300コイン必要）'); return; }
+      s.coins -= 300;
+      s.hasCar = true;
+      GH.save();
+      U.refreshHUD();
+      GH.toast('「車」を購入しました！高速道路（有料）を利用できます');
+      U.openMenu();
+    };
+  }
   m.querySelector('#m-zukan').onclick = () => U.openZukan('市');
   m.querySelector('#m-team').onclick = () => U.openTeam();
   m.querySelector('#m-titles').onclick = () => U.openTitles();

@@ -159,6 +159,7 @@ GH.defaultState = function () {
     titles: [], equipped: null,
     flags: { R: 0, SR: 0, SSR: 0 },
     hubs: [],
+    hasCar: false,
   };
 };
 GH.state = null;
