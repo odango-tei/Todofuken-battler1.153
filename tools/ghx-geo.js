@@ -564,6 +564,9 @@ window.worldTick=function(dt,t){
   applyZoom();
   const tag=onEx?('🛣 '+onEx.n+(carOwned()?'':'（車なし）')):rd?('🛣 '+rd.n):rv?('🏞 '+rv.n+'（歩きにくい）'):'';
   hud.textContent='🗻 標高 '+Math.round(h.m)+'m'+(tag?'　'+tag:'')+(carOwned()?'　🚗':'');
+  const show=(typeof MODE!=='undefined'&&MODE==='map'&&!window.TITLE);
+  if(ctrl.style.display!==(show?'flex':'none'))ctrl.style.display=show?'flex':'none';
+  if(hud.style.display!==(show?'block':'none'))hud.style.display=show?'block':'none';
   return r;
 };
 
